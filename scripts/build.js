@@ -1,8 +1,9 @@
 // Build script for @lutaml/opal-runtime.
 //
 // Emits dist/runtime.js — the Opal runtime only, no user code.
-// Done by compiling an empty stub through Opal::Builder and trimming
-// the trailing user-code scaffold.
+// Uses `opal -c -e 'true'` which compiles an empty program with the
+// implicit `require "opal"` (Opal's default), producing the runtime
+// IIFE alone.
 //
 // Usage: node scripts/build.js
 const fs = require("fs");
@@ -12,12 +13,12 @@ const { execSync } = require("child_process");
 const ROOT = process.cwd();
 const DIST = path.join(ROOT, "dist");
 
-function runRuby(script) {
-  const cmd = `bundle exec ruby -e ${JSON.stringify(script)}`;
+function run(cmd) {
+  console.error(`$ ${cmd}`);
   try {
-    return execSync(cmd, { stdio: ["ignore", "pipe", "inherit"], encoding: "utf8" });
+    return execSync(cmd, { stdio: ["ignore", "inherit", "inherit"] });
   } catch (err) {
-    process.stderr.write(`Ruby build failed:\n${err.stderr || err.message}\n`);
+    process.stderr.write(`command failed: ${cmd}\n${err.message}\n`);
     process.exit(1);
   }
 }
@@ -28,19 +29,12 @@ function ensureDist() {
 }
 
 function buildRuntime() {
-  // Emit the Opal runtime by compiling a no-op stub. The output has a
-  // known shape: (function(Opal){...runtime...})(Opal);<app-code>.
-  // We slice at the IIFE close to isolate the runtime.
-  const code = `
-    require "opal"
-    require "opal/builder"
-    stub = "opal_runtime_stub"
-    result = Opal::Builder.build(stub, prerequired: %w[opal])
-    File.write("#{path.join(DIST, "runtime.js")}", result.to_s)
-    puts result.to_s.length
-  `;
-  const out = runRuby(code).trim();
-  console.log(`wrote dist/runtime.js (${(parseInt(out, 10) / 1024).toFixed(1)} KiB)`);
+  const outPath = path.join(DIST, "runtime.js");
+  // Compile an empty program; Opal's implicit require "opal" emits
+  // the runtime IIFE (~750KB). --no-source-map keeps the output lean.
+  run(`bundle exec opal -c --no-source-map -o ${outPath} -e 'true'`);
+  const size = fs.statSync(outPath).size;
+  console.error(`wrote dist/runtime.js (${(size / 1024).toFixed(1)} KiB)`);
 }
 
 function writeTypes() {
@@ -48,7 +42,7 @@ function writeTypes() {
   // get an `any` for Opal.* but the runtime is meant to be transparent.
   const dts = `declare const Opal: any;\nexport = Opal;\nexport default Opal;\n`;
   fs.writeFileSync(path.join(DIST, "runtime.d.ts"), dts);
-  console.log("wrote dist/runtime.d.ts");
+  console.error("wrote dist/runtime.d.ts");
 }
 
 ensureDist();
