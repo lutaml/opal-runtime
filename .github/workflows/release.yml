@@ -1,0 +1,26 @@
+name: release
+
+permissions:
+  contents: write
+  id-token: write
+
+on:
+  workflow_dispatch:
+    inputs:
+      next_version:
+        description: |
+          Next release version. Possible values: x.y.z, major, minor, patch (or pre|rc|etc).
+          Also, you can pass 'skip' to skip 'git tag' and do 'npm publish' for the current version.
+        required: true
+        default: 'skip'
+  repository_dispatch:
+    types: [ do-release ]
+
+jobs:
+  release:
+    uses: metanorma/ci/.github/workflows/npm-release.yml@main
+    with:
+      next_version: ${{ github.event.inputs.next_version }}
+    secrets:
+      npm-token: ${{ secrets.LUTAML_CI_NPM_PUBLISH_TOKEN }}
+      id-token: ${{ secrets.LUTAML_CI_NPM_PROVENANCE_IDENTITY }}

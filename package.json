@@ -1,0 +1,47 @@
+{
+  "name": "@lutaml/opal-runtime",
+  "version": "1.0.0",
+  "private": false,
+  "description": "Pure Opal runtime for browser and Node.js. Shared by @unitsml/unitsml and other Opal-compiled gems so they don't each ship their own Opal runtime.",
+  "main": "./dist/runtime.js",
+  "module": "./dist/runtime.js",
+  "types": "./dist/runtime.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/runtime.d.ts",
+      "import": "./dist/runtime.js",
+      "require": "./dist/runtime.js"
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.js"
+  },
+  "keywords": [
+    "opal",
+    "ruby",
+    "javascript",
+    "runtime",
+    "lutaml"
+  ],
+  "license": "BSD-2-Clause",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lutaml/opal-runtime"
+  },
+  "homepage": "https://github.com/lutaml/opal-runtime#readme",
+  "bugs": {
+    "url": "https://github.com/lutaml/opal-runtime/issues"
+  },
+  "devDependencies": {
+    "esbuild": "^0.23.0",
+    "typescript": "^5.5.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
