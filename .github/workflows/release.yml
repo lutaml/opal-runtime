@@ -4,9 +4,9 @@ name: release
 #
 # Requires Trusted Publisher configured on npmjs.com:
 #   Package → Settings → Publishing access → Add Trusted Publisher
-#   Repository: <org>/<repo>
+#   Repository owner/name: lutaml/opal-runtime
 #   Workflow filename: release.yml
-#   Environment: npm
+#   (Environment: leave BLANK unless you set one in npm config)
 #
 # The package must exist on npm before Trusted Publisher works.
 # For the FIRST publish, run locally:
@@ -33,7 +33,6 @@ on:
 jobs:
   release:
     runs-on: ubuntu-latest
-    environment: npm
     steps:
       - uses: actions/checkout@v6
 
