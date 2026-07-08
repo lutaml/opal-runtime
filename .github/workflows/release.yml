@@ -82,4 +82,10 @@ jobs:
           fi
 
       - name: Publish to npm (Trusted Publisher via OIDC)
-        run: npm publish --provenance --access public
+        run: |
+          # Clear the _authToken that setup-node wrote — it's empty
+          # (no NODE_AUTH_TOKEN secret) and blocks OIDC auth. With
+          # it gone, npm falls back to the OIDC token for auth,
+          # which is what Trusted Publisher requires.
+          npm config delete //registry.npmjs.org/:_authToken || true
+          npm publish --provenance --access public
