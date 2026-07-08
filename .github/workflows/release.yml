@@ -1,16 +1,14 @@
 name: release
 
-# npm publish with provenance (SLSA attestation via GitHub OIDC).
+# npm Trusted Publishing — passwordless via GitHub OIDC.
 #
-# Requires NPM_TOKEN secret — an npm automation token with publish
-# access for the package's scope. Create at:
-#   https://www.npmjs.com/settings/<account>/tokens (Automation type)
-# Then add as repo secret: Settings → Secrets → Actions → NPM_TOKEN
+# Prerequisites (one-time, on npmjs.com):
+#   Package → Settings → Publishing access → Add Trusted Publisher
+#   Repository: <org>/<repo>
+#   Workflow filename: release.yml
+#   Environment: (leave blank unless you set one in the workflow below)
 #
-# The --provenance flag signs the package with a provenance statement
-# (build source, commit SHA, workflow ref) that npm publishes to the
-# Sigstore transparency log. Users can verify with:
-#   npm audit signatures
+# No NPM_TOKEN secret needed. npm CLI 10.9.1+ handles OIDC automatically.
 
 permissions:
   contents: read
@@ -20,9 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       next_version:
-        description: |
-          Version to publish (x.y.z). Use "skip" to publish the
-          version currently in package.json without bumping.
+        description: "Version to publish (x.y.z, major, minor, patch, skip)"
         required: true
         default: 'skip'
   repository_dispatch:
@@ -42,13 +38,13 @@ jobs:
             VERSION=$(node -p "require('./package.json').version")
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Publishing version $VERSION"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-          registry-url: "https://registry.npmjs.org"
+          # NO registry-url — prevents setup-node from writing
+          # _authToken to .npmrc, which would shadow OIDC auth.
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -79,7 +75,5 @@ jobs:
             npm version "$VERSION" --no-git-tag-version
           fi
 
-      - name: Publish to npm with provenance
+      - name: Publish to npm (Trusted Publisher — passwordless OIDC)
         run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
